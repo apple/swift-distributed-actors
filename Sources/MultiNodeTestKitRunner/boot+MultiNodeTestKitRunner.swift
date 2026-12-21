@@ -23,14 +23,14 @@ import struct Foundation.Date
 import class Foundation.FileHandle
 import struct Foundation.URL
 
-#if canImport(Foundation.Process)
+#if canImport(Foundation.Process) || (os(Linux) && canImport(Glibc))
 import class Foundation.Process
 #endif
 
 @main
 struct MultiNodeTestKitRunnerBoot {
     static func main() async throws {
-        #if !canImport(Foundation.Process)
+        #if !canImport(Foundation.Process) && !(os(Linux) && canImport(Glibc))
         print("Platform does not support multi-node tests")
         throw ExitCode.failure
         #else

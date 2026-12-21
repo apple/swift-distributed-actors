@@ -23,7 +23,8 @@ import struct Foundation.Date
 import class Foundation.ProcessInfo
 import struct Foundation.URL
 
-#if canImport(Foundation.Process)
+#if canImport(Foundation.Process) || (os(Linux) && canImport(Glibc))
+import class Foundation.FileHandle
 import class Foundation.Process
 #endif
 
@@ -117,7 +118,7 @@ extension MultiNodeTestKitRunnerBoot {
     }
 
     func runMultiNodeTest(suite: String, testName: String, binary: String) async throws -> InterpretedRunResult {
-        #if !canImport(Foundation.Process)
+        #if !canImport(Foundation.Process) && !(os(Linux) && canImport(Glibc))
         struct UnsupportedPlatform: Error {}
         throw UnsupportedPlatform()
         #else
@@ -227,7 +228,7 @@ extension MultiNodeTestKitRunnerBoot {
         #endif
     }
 
-    #if canImport(Foundation.Process)
+    #if canImport(Foundation.Process) || (os(Linux) && canImport(Glibc))
     private func startTestTimeoutReaperTask(nodeName: String, process: Process, settings: MultiNodeTestSettings) -> Task<Void, Never> {
         Task.detached {
             try? await Task.sleep(until: .now + settings.execRunHardTimeout, clock: .continuous)

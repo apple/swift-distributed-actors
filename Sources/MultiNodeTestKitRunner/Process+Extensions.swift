@@ -20,11 +20,11 @@ import NIOPosix
 import class Foundation.FileHandle
 import struct Foundation.URL
 
-#if canImport(Foundation.Process)
+#if canImport(Foundation.Process) || (os(Linux) && canImport(Glibc))
 import class Foundation.Process
 #endif
 
-#if canImport(Foundation.Process)
+#if canImport(Foundation.Process) || (os(Linux) && canImport(Glibc))
 // Compatible with Swift on all macOS versions as well as Linux
 extension Process {
     var binaryPath: String? {
