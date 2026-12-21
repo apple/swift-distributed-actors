@@ -12,6 +12,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+import DistributedActorsConcurrencyHelpers
 import DistributedActorsTestKit
 import Foundation
 import XCTest
@@ -140,8 +141,25 @@ final class ClusterSystemTests: SingleClusterSystemXCTestCase {
         ref.id.incarnation.shouldEqual(id.incarnation)
     }
 
-    // https://github.com/apple/swift-distributed-actors/issues/1196
-    func _test_cleanUpAssociationTombstones() async throws {
+    func test_finalWriteTimeoutTerminatesPendingAssociation() async throws {
+        let remote = await setUpNode("remote")
+        let association = Association(selfNode: self.system.cluster.node, remoteNode: remote.cluster.node)
+
+        // No handshake will complete, so the final message stays buffered.
+        ClusterShell.shootTheOtherNodeAndCloseConnection(
+            system: self.system,
+            targetNodeAssociation: association,
+            timeout: .milliseconds(10)
+        )
+
+        try self.testKit.eventually(within: .seconds(3)) {
+            guard association.lock.withLock({ association.isTombstone }) else {
+                throw Boom("Expected a timed-out final write to terminate the association")
+            }
+        }
+    }
+
+    func test_cleanUpAssociationTombstones() async throws {
         let local = await setUpNode("local") { settings in
             settings.enabled = true
             settings.associationTombstoneTTL = .seconds(0)
@@ -149,27 +167,23 @@ final class ClusterSystemTests: SingleClusterSystemXCTestCase {
         let remote = await setUpNode("remote") { settings in
             settings.enabled = true
         }
+        let node = remote.cluster.node
         local.cluster.join(endpoint: remote.cluster.endpoint)
+        try assertAssociated(local, withExactly: node)
 
-        let remoteAssociationControlState0 = local._cluster!.getEnsureAssociation(with: remote.cluster.node)
-        guard case ClusterShell.StoredAssociationState.association(let remoteControl0) = remoteAssociationControlState0 else {
-            throw Boom("Expected the association to exist for \(remote.cluster.node)")
-        }
-
-        ClusterShell.shootTheOtherNodeAndCloseConnection(system: local, targetNodeAssociation: remoteControl0)
-
-        // Endpoint should eventually appear in tombstones
+        // Downing the member records the tombstone in the shell. Sending
+        // the final message directly only terminates the association itself.
+        local.cluster.down(endpoint: node.endpoint)
         try self.testKit(local).eventually(within: .seconds(3)) {
-            guard local._cluster?._testingOnly_associationTombstones.isEmpty == false else {
+            guard local._cluster?.getExistingAssociationTombstone(with: node) != nil else {
                 throw Boom("Expected tombstone for downed node")
             }
         }
 
         local._cluster?.ref.tell(.command(.cleanUpAssociationTombstones))
-
         try self.testKit(local).eventually(within: .seconds(3)) {
-            guard local._cluster?._testingOnly_associationTombstones.isEmpty == true else {
-                throw Boom("Expected tombstones to get cleared")
+            guard local._cluster?.getExistingAssociationTombstone(with: node) == nil else {
+                throw Boom("Expected expired tombstone to get cleared")
             }
         }
     }
