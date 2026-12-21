@@ -71,12 +71,6 @@ extension MultiNodeTestKitRunnerBoot {
 
         multiNodeTest.configureActorSystem(&settings)
 
-        // we use the singleton to implement a simple Coordinator
-        // TODO: if the node hosting the coordinator dies we'd potentially have some races at hand
-        //       there's a few ways to solve this... but for now this is good enough.
-        settings += ClusterSingletonPlugin()
-        multiNodeTest.configureActorSystem(&settings)
-
         let actorSystem = try await multiNodeTest.startNode(settings)
         control._actorSystem = actorSystem
 
