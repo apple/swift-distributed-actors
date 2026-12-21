@@ -181,7 +181,11 @@ internal class ClusterShell {
     /// This is a best-effort message; as we may be downing it because we cannot communicate with it after all, in such situation (and many others)
     /// the other node would never receive this direct terminate/down eager "gossip." We hope it will either receive the down via some means, or determine
     /// by itself that it should down itself.
-    internal static func shootTheOtherNodeAndCloseConnection(system: ClusterSystem, targetNodeAssociation: Association) {
+    internal static func shootTheOtherNodeAndCloseConnection(
+        system: ClusterSystem,
+        targetNodeAssociation: Association,
+        timeout: Duration = .seconds(10)
+    ) {
         let log = system.log
         let remoteNode = targetNodeAssociation.remoteNode
         traceLog_Remote(system.cluster.node, "Finish terminate association [\(remoteNode)]: Shooting the other node a direct .gossip to down itself")
@@ -197,16 +201,16 @@ internal class ClusterShell {
             promise: shootTheOtherNodePromise
         )
 
-        let shootTheNodeWriteTimeout: NIO.TimeAmount = .seconds(10)  // FIXME: hardcoded last write timeout...
-        system._eventLoopGroup.next().scheduleTask(deadline: NIODeadline.now() + shootTheNodeWriteTimeout) {
-            shootTheOtherNodePromise.fail(TimeoutError(message: "Timed out writing final STONITH to \(remoteNode), should close forcefully.", timeout: .seconds(10)))  // FIXME: same timeout but diff type
+        let timeoutTask = system._eventLoopGroup.next().scheduleTask(deadline: NIODeadline.now() + timeout.toNIO) {
+            shootTheOtherNodePromise.fail(TimeoutError(message: "Timed out writing final STONITH to \(remoteNode), should close forcefully.", timeout: timeout))
         }
 
-        shootTheOtherNodePromise.futureResult.map { _ in
-            // Only after the write has completed, we close the channel
-            targetNodeAssociation.terminate(system)
-        }.whenComplete { reason in
-            log.trace("Closed connection with \(remoteNode): \(reason)")
+        // The final notification is best effort. A failed or timed-out write
+        // must still close the channel and drain any buffered messages.
+        shootTheOtherNodePromise.futureResult.whenComplete { result in
+            timeoutTask.cancel()
+            _ = targetNodeAssociation.terminate(system)
+            log.trace("Closed connection with \(remoteNode), final write: \(result)")
         }
     }
 
