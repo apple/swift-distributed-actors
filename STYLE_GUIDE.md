@@ -36,7 +36,7 @@ This is not fleshed out, we should chat about it.
 - fault - a type of _failure_, generally not "catchable" faults such as division by zero, accessing an array out of bounds 
           or a fault signalled by `fatalError()` invocations 
 - fatal faults - serious _faults_ such as segmentation faults or similar, which Swift Distributed Actors does _not_ allow recovering from 
-                 as they are deemed dangerous enough that they in all likelyhood have invalidated the consistency of the entire system, 
+                 as they are deemed dangerous enough that they in all likelihood have invalidated the consistency of the entire system, 
                  and not only the current actor. 
 
 - crash - the _result_ of a failure, an actor can crash by which we mean it has stopped after a failure, or an entire 
