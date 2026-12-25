@@ -51,7 +51,7 @@ Please refer to the rendered docc [reference documentation](https://apple.github
 
 ## Development
 
-This library requires **beta** releases of Swift (5.7+) and Xcode to function property as the `distributed actor` feature is part of that Swift release.
+This library requires **beta** releases of Swift (5.7+) and Xcode to function properly as the `distributed actor` feature is part of that Swift release.
 
 When developing on macOS, please also make sure to update to the latest beta of macOS, as some parts of the Swift runtime necessary for distributed actors to work are part of the Swift runtime library which is shipped _with_ the OS. 
 

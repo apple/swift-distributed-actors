@@ -9,8 +9,8 @@ that your contributions are licensed under the Apache 2.0 license (see
 
 Please ensure to specify the following:
 
-* SwiftMetrics commit hash
-* Contextual information (e.g. what you were trying to achieve with SwiftMetrics)
+* Swift Distributed Actors commit hash
+* Contextual information (e.g. what you were trying to achieve with Swift Distributed Actors)
 * Simplest possible steps to reproduce
   * More complex the steps are, lower the priority will be.
   * A pull request with failing test case is preferred, but it's just fine to paste the test case into the issue description.
@@ -25,7 +25,7 @@ Please ensure to specify the following:
 Commit hash: b17a8a9f0f814c01a56977680cb68d8a779c951f
 
 Context:
-While testing my application that uses with Swift Distributed Actors, I noticed that ...
+While testing my application that uses Swift Distributed Actors, I noticed that ...
 
 Steps to reproduce:
 1. ...
